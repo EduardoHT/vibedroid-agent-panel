@@ -1,4 +1,4 @@
-# Validação do servidor
+# Validação da versão 0.1.1
 
 ## 18/12/2026
 
@@ -23,11 +23,11 @@ A disponibilidade dos modelos e das franquias varia conforme o provedor e o plan
 
 ### Build Android
 
-Gradle 8.10.2, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, JDK 17 e Android SDK 35. A tarefa `:app:assembleDebug` terminou com sucesso, executando 35 tarefas; o Gradle Wrapper foi gerado.
+Gradle 8.10.2, Android Gradle Plugin 8.7.3, Kotlin 2.0.21, JDK 17 e Android SDK 35. A tarefa `:app:assembleDebug` terminou com sucesso, com 35 tarefas, sendo 7 executadas e 28 atualizadas. A versão do aplicativo é 0.1.1, com código de versão 2.
 
 O pacote APK de depuração tem 8.757.005 bytes. A assinatura foi verificada pelo apksigner; a atividade principal e o pacote Android foram verificados pelo aapt.
 
-SHA-256: 86279E5B00382C227DBFDD555CFB55896EBFF7192451EACA59A6B7DDA7F05C3E
+SHA-256: 7e8323e1fea1377210a494ef23656c39b2fc60bb10ebe46cac3d62f1472f7f20
 
 ### Execução Android
 
