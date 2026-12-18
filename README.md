@@ -16,6 +16,12 @@ O aplicativo é identificado como **VibeDroid** no Android. A conexão utiliza u
 - Atualização periódica do estado e indicação de indisponibilidade da conexão.
 - Servidor de demonstração com resposta de eco e adaptador para Antigravity ACP.
 
+## Avaliação independente
+
+O painel não funciona como um agente autônomo no telefone. O avaliador executa o servidor incluído neste repositório no próprio computador. O modo Eco local dispensa conta, credenciais e instalação de uma CLI de IA. A integração Antigravity é opcional e exige a instalação e autenticação do próprio avaliador.
+
+Nenhum caminho, token, banco de dados ou serviço privado do autor é necessário. As ferramentas de desenvolvimento são instaladas pelo avaliador; as dependências Gradle são baixadas de repositórios públicos na primeira compilação. O uso das funcionalidades Android ainda requer validação em dispositivo ou emulador, conforme [VALIDATION.md](VALIDATION.md).
+
 ## Tecnologias utilizadas
 
 | Tecnologia | Aplicação |
@@ -44,6 +50,28 @@ O servidor de demonstração utiliza bibliotecas da distribuição padrão do Py
 
 ## Instalação e compilação
 
+### Instalar o APK publicado, sem compilar
+
+1. Na [release 0.1.1](https://github.com/EduardoHT/vibedroid-agent-panel/releases/tag/v0.1.1), abra **Assets** e baixe `painel-agentes-0.1.1-debug.apk`.
+2. No Android compatível, abra o arquivo e autorize a instalação por essa origem quando o sistema solicitar. Alternativamente, use o ADB do Android SDK Platform-Tools, com depuração USB autorizada:
+
+```sh
+adb devices
+adb install -r "painel-agentes-0.1.1-debug.apk"
+```
+
+Execute o comando na pasta do download e confira que o dispositivo aparece como `device`, não `unauthorized`. Depois abra **VibeDroid** na lista de aplicativos. O arquivo `SHA256SUMS.txt` da release permite conferir a integridade do download.
+
+Se aparecer `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, existe uma instalação assinada com outra chave, como um build feito por outra pessoa. Use outro dispositivo/perfil ou remova a instalação anterior antes de instalar; a remoção apaga os dados locais. `-r` não permite trocar a chave de assinatura.
+
+### Preparar a compilação a partir das fontes
+
+Instale Git, JDK 17 e as ferramentas Android. No SDK Manager do Android Studio, instale **Android SDK Platform 35**, **Android SDK Build-Tools 35.0.0** e **Android SDK Platform-Tools** e aceite as licenças apresentadas. Consulte o [SDK Manager oficial](https://developer.android.com/studio/intro/update#sdk-manager).
+
+Configure `JAVA_HOME` para o JDK 17. Configure `ANDROID_HOME` para a pasta do SDK e adicione `platform-tools` ao `PATH` se usar ADB no terminal. Como alternativa à variável do SDK, crie `local.properties` na raiz do clone com `sdk.dir=/caminho/do/seu/sdk`; no Windows, prefira barras `/`, por exemplo `sdk.dir=D:/Android/Sdk`. Esse arquivo é específico de cada ambiente e não é distribuído.
+
+No PowerShell, execute `java -version`, confirme a versão 17 e invoque o wrapper com `./gradlew.bat` (ou `.\gradlew.bat`). No Linux/macOS, use `./gradlew`; se extrair um ZIP e perder a permissão de execução, use `chmod +x gradlew`. É necessário acesso à internet para baixar a distribuição Gradle e as dependências na primeira execução; não é necessário instalar Gradle separadamente.
+
 O APK de desenvolvimento está disponível na página de versões. Para compilar a partir das fontes:
 
 ```sh
@@ -52,7 +80,7 @@ cd vibedroid-agent-panel
 ./gradlew :app:assembleDebug
 ```
 
-No Windows, utilize `gradlew.bat :app:assembleDebug`. O APK resultante fica em `app/build/outputs/apk/debug/app-debug.apk`.
+No PowerShell, utilize `.\gradlew.bat :app:assembleDebug`. O APK resultante fica em `app/build/outputs/apk/debug/app-debug.apk`.
 
 Com o dispositivo conectado:
 
@@ -83,7 +111,24 @@ No modo de demonstração, uma mensagem gera uma resposta identificada como **Ec
 
 O servidor e o túnel precisam permanecer ativos durante o uso. Quando houver mais de um dispositivo conectado, utilize `adb -s SERIAL` para selecionar o dispositivo nos comandos.
 
-## Integração com Antigravity
+### Verificação da demonstração
+
+Use Python 3.11 ou posterior: confirme com `python --version`. No macOS/Linux, o executável pode ser `python3`; no Windows, `py -3.11`. Substitua `python` nos comandos se necessário. Nenhum `pip install` é necessário.
+
+1. Mantenha `python bridge/demo.py --port 4401` aberto e copie o token mostrado por esse processo.
+2. Execute `adb reverse tcp:4401 tcp:4401` e confira o encaminhamento com `adb reverse --list`.
+3. Abra o aplicativo, preencha porta e token e toque em **Conectar**. O estado esperado é **Painel atualizado**, com o modelo **Eco local**.
+4. Na aba **Conversa**, envie `teste de avaliação`. O resultado esperado é `Eco local: teste de avaliação` e estado **Concluído**.
+5. Confira os registros em **Eventos**. Marque **Nova sessão** e envie outra mensagem: o identificador da sessão deve mudar. O histórico permanece na memória do processo, sem separação em listas por sessão.
+6. Em **Franquias**, o modo de demonstração deve indicar indisponibilidade. Ele não simula créditos nem respostas de um modelo de IA.
+7. Encerre o servidor com Ctrl+C: o aplicativo deve indicar indisponibilidade. Reiniciar gera outro token e apaga o histórico; desconecte e informe o token novo para reconectar.
+
+O roteiro é uma orientação para avaliação manual. A execução completa no Android ainda não foi validada. Para encerrar o túnel, use `adb reverse --remove tcp:4401`.
+
+## Integração com Antigravity (opcional)
+
+Essa integração depende de software e conta do provedor, além do conteúdo deste repositório. O modo Eco local é o caminho independente para avaliar o painel. A disponibilidade da CLI, autenticação, modelos, limites e compatibilidade ACP deve ser confirmada na instalação do avaliador.
+
 
 O adaptador utiliza a CLI previamente instalada e autenticada no computador:
 
@@ -93,6 +138,8 @@ python bridge/demo.py --port 4401 \
   --workspace /caminho/workspace \
   --settings /caminho/settings.json
 ```
+
+Instale e autentique a CLI seguindo o [guia oficial](https://antigravity.google/docs/getting-started/). Antes de iniciar o adaptador, confira `agy --help` e o suporte a `acp --stdio --sandbox` na versão instalada. Use o arquivo JSON real de configurações da sua instalação; o adaptador lê a chave `useG1Credits` e recusa valor diferente de `false`. Não use arquivos ou credenciais de outra pessoa.
 
 Substitua os caminhos pelo executável da CLI, por uma pasta de trabalho isolada e pelo arquivo de configurações utilizado pela instalação. Em PowerShell, execute o comando em uma linha ou utilize a continuação de linha própria do shell.
 
